@@ -59,3 +59,5 @@ cd pages-proxy && bunx wrangler pages deploy
 ## Credits
 
 Streaming availability comes from [JustWatch](https://www.justwatch.com), and titles and images from [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+Where a device has no flag emoji of its own, the flags come from [Twemoji](https://github.com/twitter/twemoji) by Twitter, Inc and other contributors. The graphics are licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). The font holding them (`src/assets/fonts/TwemojiCountryFlags.woff2`) is an unmodified copy from [country-flag-emoji-polyfill](https://github.com/talkjs/country-flag-emoji-polyfill), which cut it down from [Twemoji Mozilla](https://github.com/mozilla/twemoji-colr) to just the flags.

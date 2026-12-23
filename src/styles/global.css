@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Only the flags from Twemoji. See the `flag` utility. */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  src: url("../assets/fonts/TwemojiCountryFlags.woff2") format("woff2");
+  /* Show nothing while it loads, rather than flashing letters. */
+  font-display: block;
+  unicode-range: U+1F1E6-1F1FF;
+}
+
 /*
  * A drive-in at dusk: deep teal sky, one lit marquee (the search box), and a
  * screen that takes on the colour of whichever service is showing.
@@ -65,6 +74,18 @@
 }
 @utility type-narrow {
   font-stretch: 80%;
+}
+
+/*
+ * Windows has no flag emoji, so Chrome and Edge there show letters ("CA").
+ * Naming the Apple and Google emoji fonts first means our own flags are only
+ * downloaded where neither is installed.
+ */
+@utility flag {
+  font-family: "Apple Color Emoji", "Noto Color Emoji", "Twemoji Country Flags";
+  /* Don't let bold or narrow text around a flag distort it. */
+  font-stretch: normal;
+  font-weight: normal;
 }
 
 /* The letter rails on a cinema marquee. */

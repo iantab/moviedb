@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseCountry, pickCountry } from "@/lib/country"
+import { flagEmoji, parseCountry, pickCountry } from "@/lib/country"
 import { countryName, REGIONS, regionFor } from "@/lib/regions"
 import { serviceById, SERVICES } from "@/lib/services"
 
@@ -13,6 +13,23 @@ describe("pickCountry", () => {
     expect(parseCountry("XX")).toBeUndefined()
     expect(parseCountry("T1")).toBeUndefined()
     expect(pickCountry("XX", "T1")).toBe("US")
+  })
+})
+
+describe("flagEmoji", () => {
+  it("turns a country code into its flag", () => {
+    expect(flagEmoji("CA")).toBe("🇨🇦")
+    expect(flagEmoji("JP")).toBe("🇯🇵")
+    expect(flagEmoji("GB")).toBe("🇬🇧")
+    expect(flagEmoji("XK")).toBe("🇽🇰")
+    expect(flagEmoji("ca")).toBe("🇨🇦")
+  })
+  it("is empty for Northern Ireland, which has no emoji", () => {
+    expect(flagEmoji("XI")).toBe("")
+  })
+  it("is empty for anything that isn't a country code", () => {
+    for (const code of ["", "C", "CAN", "C1", "12", "C-", "カナ", "🇨🇦", "XX"])
+      expect(flagEmoji(code), code).toBe("")
   })
 })
 

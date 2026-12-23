@@ -18,3 +18,14 @@ export function pickCountry(
   }
   return FALLBACK_COUNTRY
 }
+
+/** The country's flag, or "" for codes that don't have one. */
+export function flagEmoji(code: string): string {
+  const country = parseCountry(code)
+  // Northern Ireland has a code but no emoji.
+  if (!country || country === "XI") return ""
+  // A flag is its two letters written as "regional indicators", from U+1F1E6.
+  return String.fromCodePoint(
+    ...[...country].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65)
+  )
+}

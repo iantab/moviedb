@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks"
 import type { Availability as Data, TitleService } from "@/lib/availability"
 import { imageUrl, type MediaType } from "@/lib/cards"
+import { flagEmoji } from "@/lib/country"
 import { type Locale, localePath, messages, TMDB_LANGUAGE } from "@/lib/i18n"
 import { rememberCountry } from "@/lib/remember-country"
 import { fold } from "@/lib/text"
@@ -298,7 +299,17 @@ export default function Availability({
                           : "hover:bg-slate"
                       }`}
                     >
-                      {name}
+                      {/* Two columns, so long names wrap beside the flag. */}
+                      <span class="flex gap-1.5">
+                        <span
+                          class="w-[1.3em] shrink-0 flag"
+                          aria-hidden="true"
+                          data-flag
+                        >
+                          {flagEmoji(code)}
+                        </span>
+                        {name}
+                      </span>
                     </a>
                   </li>
                 ))}
