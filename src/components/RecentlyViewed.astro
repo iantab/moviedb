@@ -26,10 +26,9 @@ const { recent } = messages[Astro.locals.locale]
 </section>
 
 <script>
-  import { type Card, cardHref, imageUrl } from "@/lib/cards"
+  import { type Card, cardHref, cardKey, imageUrl } from "@/lib/cards"
   import { type Locale, localePath } from "@/lib/i18n"
   import {
-    cardKey,
     clearRecent,
     inLanguage,
     missingLanguage,

@@ -1,4 +1,4 @@
-import { type Card, isMediaType } from "./cards"
+import { type Card, cardKey, isMediaType } from "./cards"
 import type { Locale } from "./i18n"
 
 const KEY = "streamscout:recent"
@@ -11,9 +11,6 @@ export const RECENT_LIMIT = 20
 export interface RecentCard extends Card {
   translations?: Partial<Record<Locale, Pick<Card, "title" | "poster">>>
 }
-
-export const cardKey = ({ type, id }: Pick<Card, "type" | "id">) =>
-  `${type}-${id}`
 
 const isCard = (value: unknown): value is RecentCard => {
   const card = value as RecentCard | null

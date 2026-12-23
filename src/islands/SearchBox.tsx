@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "preact/hooks"
-import { type Card, cardHref, imageUrl } from "@/lib/cards"
+import { type Card, cardHref, cardKey, imageUrl } from "@/lib/cards"
 import { type Locale, localePath, messages } from "@/lib/i18n"
 import { isSearchable } from "@/lib/text"
 
@@ -17,11 +17,25 @@ export default function SearchBox({ locale, initialQuery = "", large }: Props) {
   const { search: t, type: types } = messages[locale]
   const listId = useId()
   const root = useRef<HTMLFormElement>(null)
+  const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState(initialQuery)
   const [typed, setTyped] = useState(false)
   const [cards, setCards] = useState<Card[]>([])
   const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(-1)
+  // Kept by title, not position, so the highlight survives new results.
+  const [activeKey, setActiveKey] = useState("")
+  const active = cards.findIndex((card) => cardKey(card) === activeKey)
+  const setActive = (index: number) =>
+    setActiveKey(cards[index] ? cardKey(cards[index]) : "")
+
+  // On a slow connection, people start typing before this script has loaded.
+  useEffect(() => {
+    const early = input.current?.value ?? ""
+    if (early === initialQuery) return
+    setQuery(early)
+    setTyped(true)
+    setOpen(document.activeElement === input.current)
+  }, [])
 
   useEffect(() => {
     if (!typed) return
@@ -38,7 +52,6 @@ export default function SearchBox({ locale, initialQuery = "", large }: Props) {
           { signal: controller.signal }
         )
         setCards(response.ok ? await response.json() : [])
-        setActive(-1)
       } catch {
         // Aborted by newer typing, or offline. Pressing Enter still works.
       }
@@ -97,6 +110,7 @@ export default function SearchBox({ locale, initialQuery = "", large }: Props) {
         }`}
       >
         <input
+          ref={input}
           type="text"
           name="q"
           required
@@ -104,6 +118,7 @@ export default function SearchBox({ locale, initialQuery = "", large }: Props) {
           onInput={(event) => {
             setQuery(event.currentTarget.value)
             setTyped(true)
+            setActiveKey("")
             setOpen(true)
           }}
           onFocus={() => setOpen(true)}
@@ -153,7 +168,7 @@ export default function SearchBox({ locale, initialQuery = "", large }: Props) {
       >
         {cards.map((card, index) => (
           <li
-            key={`${card.type}-${card.id}`}
+            key={cardKey(card)}
             id={`${listId}-${index}`}
             role="option"
             aria-selected={index === active}

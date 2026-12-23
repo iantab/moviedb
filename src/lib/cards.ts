@@ -14,6 +14,10 @@ export interface Card {
   poster: string | null
 }
 
+/** Movie and show IDs overlap, so an ID alone doesn't identify a title. */
+export const cardKey = ({ type, id }: Pick<Card, "type" | "id">) =>
+  `${type}-${id}`
+
 export const cardHref = (
   { type, id }: Pick<Card, "type" | "id">,
   locale: Locale

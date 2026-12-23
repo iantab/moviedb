@@ -18,12 +18,66 @@ test("search by keyboard, open a title, find it in recently viewed", async ({
   await search.press("Enter")
   await expect(page).toHaveURL(INCEPTION)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inception")
+  // The page's script is what adds it to the list.
+  await page.waitForLoadState()
 
   await page.goto("/")
   const recent = page.locator("#recently-viewed")
   await expect(recent.getByRole("link", { name: "Inception" })).toBeVisible()
   await recent.getByRole("button", { name: "Clear" }).click()
   await expect(recent).toBeHidden()
+})
+
+test("typing before the script has loaded still brings suggestions", async ({
+  page,
+}) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route("**/_astro/*.js", async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto("/", { waitUntil: "commit" })
+  const search = page.getByRole("combobox", { name: "Search for a movie" })
+  await search.pressSequentially("inception")
+  release()
+  await expect(
+    page.getByRole("option", { name: "Inception 2010 Movie" }).first()
+  ).toBeVisible()
+  await expect(search).toHaveValue("inception")
+})
+
+test("a highlighted suggestion survives newer results arriving", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const search = page.getByRole("combobox", { name: "Search for a movie" })
+  const inception = page
+    .getByRole("option", { name: "Inception 2010 Movie" })
+    .first()
+  await search.pressSequentially("incepti", { delay: 30 })
+  await expect(inception).toBeVisible()
+
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route("**/api/search?q=inception", async (route) => {
+    await held
+    await route.continue()
+  })
+  const asked = page.waitForRequest("**/api/search?q=inception")
+  const answered = page.waitForResponse("**/api/search?q=inception")
+  await search.pressSequentially("on", { delay: 30 })
+  await asked
+  await search.press("ArrowDown")
+  await expect(inception).toHaveAttribute("aria-selected", "true")
+  release()
+  await (await answered).finished()
+  await page.waitForTimeout(200)
+  await expect(inception).toHaveAttribute("aria-selected", "true")
+
+  // Typing again is a new search, so nothing should stay highlighted.
+  await search.pressSequentially("x")
+  await expect(page.locator('[aria-selected="true"]')).toHaveCount(0)
 })
 
 test("pressing Enter without a suggestion shows full results", async ({
