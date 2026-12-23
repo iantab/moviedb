@@ -4,6 +4,10 @@ import preact from "@astrojs/preact"
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig, fontProviders } from "astro/config"
 
+// Cloudflare sets this when it builds a push. The browser tests look for it to
+// tell when that push is live.
+const version = process.env.WORKERS_CI_COMMIT_SHA ?? "local"
+
 export default defineConfig({
   site: "https://streamscout.pages.dev",
   output: "server",
@@ -12,7 +16,10 @@ export default defineConfig({
   session: false,
   adapter: cloudflare({ imageService: "passthrough" }),
   integrations: [preact()],
-  vite: { plugins: [tailwindcss()] },
+  vite: {
+    plugins: [tailwindcss()],
+    define: { __VERSION__: JSON.stringify(version) },
+  },
   fonts: [
     {
       provider: fontProviders.google(),

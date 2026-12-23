@@ -6,7 +6,7 @@ This repo is public. Never put keys, account details or anything private here.
 
 ## Rules
 
-- **Keep heavy work off the owner's PC.** No installs, builds, dev or preview servers, or browser tests locally. Push to `rebuild` and let GitHub Actions run them. Git commands and small edits are fine.
+- **Keep heavy work off the owner's PC.** No installs, builds, dev or preview servers, or browser tests locally. Push a branch and let GitHub Actions run them. Git commands and small edits are fine.
 - **Check where an agent runs.** One started as a cloud agent ran on the owner's PC instead. A new folder in `.claude/worktrees` means it's local, so stop it.
 - **Never delete** the Cloudflare Pages project, its deployments, or any API key, including `client/.env` and `.env.local`.
 - **Ask before** pushing to `master` or changing what `streamscout.pages.dev` serves.
@@ -15,10 +15,10 @@ This repo is public. Never put keys, account details or anything private here.
 
 ## Status
 
-- The rebuild is on the `rebuild` branch. The old version is on `master`, tagged `v1`.
-- Pushing `rebuild` runs the checks, deploys to the test address, https://streamscout-web.salesdex.workers.dev, and runs the browser tests there. Screenshots are saved with the run.
-- Pushing `master` deploys to the same place. Once `rebuild` is merged, remove it from `.github/workflows/deploy.yml`.
-- `streamscout.pages.dev` still serves the old version. To switch it, deploy `pages-proxy/` after `rebuild` is merged. Download the Pages project's current config first so no setting is lost.
+- The old version, from before the rebuild, is tagged `v1`.
+- Cloudflare builds and deploys every push to `master`, to https://streamscout-web.salesdex.workers.dev. GitHub doesn't deploy.
+- GitHub checks every push to any branch. For `master`, it then runs the browser tests on the live site and saves screenshots with the run.
+- `streamscout.pages.dev` still serves the old version. To switch it, deploy `pages-proxy/`. Download the Pages project's current config first so no setting is lost. From then on, every push to `master` goes straight to the real site.
 - The Japanese text was written by Claude and hasn't been checked by a fluent reader.
 
 ## Things to know
@@ -45,7 +45,7 @@ This repo is public. Never put keys, account details or anything private here.
 
 - TypeScript stays on 6 until `astro check` supports 7.
 - The build goes to `.cloudflare/output`, not `dist`. The app deploys with `cf`; only `pages-proxy/` uses `wrangler`.
-- For a few seconds after a deploy, Cloudflare answers from both the old and new versions. Wait before testing.
+- For a few seconds after a deploy, Cloudflare answers from both the old and new versions. Each page has the commit it was built from in `<meta name="version">`.
 
 **Tests**
 

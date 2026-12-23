@@ -42,9 +42,14 @@ All text is in `src/lib/i18n.ts`. To add a language, add its code there and tran
 
 ## Deployment
 
-Pushing to `master` runs the checks and deploys the `streamscout-web` Worker. This needs two repository secrets, `CF_API_TOKEN` (with the Workers Scripts: Edit permission) and `CF_ACCOUNT_ID`.
+Cloudflare is connected to this repository. Every push to `master` is built and deployed there as the `streamscout-web` Worker, with these settings under **Settings > Builds**:
 
-The Worker has its own `TMDB_API_KEY` secret, uploaded once with:
+- Build command: `bun run build`
+- Deploy command: `bun run deploy --prebuilt`
+
+On GitHub, `.github/workflows/checks.yml` checks every push. For `master`, it also waits for Cloudflare to finish and runs the browser tests against the live site. It doesn't hold back the deploy, so check a branch before merging it.
+
+The Worker has its own `TMDB_API_KEY` secret, which it keeps between deploys. To change it:
 
 ```bash
 bun run deploy --secrets-file .dev.vars

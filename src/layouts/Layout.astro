@@ -37,6 +37,7 @@ const addressIn = (code: typeof locale) =>
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#12303a" />
+    <meta name="version" content={__VERSION__} />
     <link rel="canonical" href={addressIn(locale)} />
     {LOCALES.map((code) => (
       <link rel="alternate" hreflang={code} href={addressIn(code)} />

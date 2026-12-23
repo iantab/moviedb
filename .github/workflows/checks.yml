@@ -1,0 +1,79 @@
+name: Checks
+
+# Cloudflare deploys pushes to master itself. This only checks and tests.
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+
+      - run: bun run format:check
+      - run: bun run check
+      - run: bun run test
+      - run: bun run build
+
+  browser-tests:
+    name: Browser tests (${{ matrix.project }})
+    needs: checks
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, phone]
+    env:
+      BASE_URL: https://streamscout-web.salesdex.workers.dev
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+
+      # Cloudflare builds this push at the same time. Just after it deploys, it
+      # answers from both versions, so ask for several good answers in a row.
+      - name: Wait for Cloudflare to deploy this commit
+        run: |
+          in_a_row=0
+          while [ "$in_a_row" -lt 10 ]; do
+            if [ "$SECONDS" -ge 600 ]; then
+              echo "::error::$BASE_URL isn't serving $GITHUB_SHA after 10 minutes. Check the build in the Cloudflare dashboard."
+              exit 1
+            fi
+            html=$(curl -sS --fail --max-time 10 "$BASE_URL/") || html=""
+            if [[ $html == *"content=\"$GITHUB_SHA\""* ]]; then
+              in_a_row=$((in_a_row + 1))
+              sleep 1
+            else
+              in_a_row=0
+              sleep 5
+            fi
+          done
+
+      # The tests use the Chrome that comes with the runner.
+      - run: bun run test:e2e --project=${{ matrix.project }}
+
+      - name: Upload screenshots and failures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.project }}
+          path: test-results/
+          retention-days: 7
