@@ -26,32 +26,60 @@ const { recent } = messages[Astro.locals.locale]
 </section>
 
 <script>
-  import { cardHref, imageUrl } from "@/lib/cards"
-  import type { Locale } from "@/lib/i18n"
-  import { clearRecent, readRecent } from "@/lib/recent"
+  import { type Card, cardHref, imageUrl } from "@/lib/cards"
+  import { type Locale, localePath } from "@/lib/i18n"
+  import {
+    cardKey,
+    clearRecent,
+    inLanguage,
+    missingLanguage,
+    readRecent,
+    type RecentCard,
+    saveTranslations,
+  } from "@/lib/recent"
 
   const locale = document.documentElement.lang as Locale
   const section = document.getElementById("recently-viewed")!
   const row = section.querySelector("[data-row]")!
   const template = section.querySelector("template")!
 
-  const items = readRecent().map((card) => {
-    const item = template.content.cloneNode(true) as DocumentFragment
-    const poster = item.querySelector<HTMLImageElement>("[data-poster]")!
-    item.querySelector<HTMLAnchorElement>("[data-card]")!.href = cardHref(
-      card,
-      locale
-    )
-    item.querySelector("[data-title]")!.textContent = card.title
-    item.querySelector("[data-fallback]")!.textContent = card.title
-    item.querySelector("[data-year]")!.textContent = card.year
-    if (card.poster) poster.src = imageUrl(card.poster, "w342")
-    else poster.remove()
-    return item
-  })
+  function draw(recent: RecentCard[]) {
+    const { scrollLeft } = row
+    row.textContent = ""
+    for (const saved of recent) {
+      const card = inLanguage(saved, locale)
+      const item = template.content.cloneNode(true) as DocumentFragment
+      const link = item.querySelector<HTMLAnchorElement>("[data-card]")!
+      const poster = item.querySelector<HTMLImageElement>("[data-poster]")!
+      link.href = cardHref(card, locale)
+      item.querySelector("[data-title]")!.textContent = card.title
+      item.querySelector("[data-fallback]")!.textContent = card.title
+      item.querySelector("[data-year]")!.textContent = card.year
+      if (card.poster) poster.src = imageUrl(card.poster, "w342")
+      else poster.remove()
+      row.appendChild(item)
+    }
+    row.scrollLeft = scrollLeft
+    section.hidden = recent.length === 0
+  }
 
-  for (const item of items) row.appendChild(item)
-  section.hidden = items.length === 0
+  /** Fetches titles last viewed in another language, once per language. */
+  async function translate(cards: RecentCard[]) {
+    const ids = cards.map(cardKey).join(",")
+    try {
+      const response = await fetch(localePath(locale, `/api/cards?ids=${ids}`))
+      if (!response.ok) return
+      const fetched: Card[] = await response.json()
+      draw(saveTranslations(fetched, locale))
+    } catch {
+      // Offline. The titles stay as they were, and the next visit tries again.
+    }
+  }
+
+  const recent = readRecent()
+  draw(recent)
+  const untranslated = missingLanguage(recent, locale)
+  if (untranslated.length > 0) translate(untranslated)
 
   section.querySelector("[data-clear]")!.addEventListener("click", () => {
     clearRecent()

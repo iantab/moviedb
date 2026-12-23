@@ -126,6 +126,10 @@ interface RawDetails extends RawTitle {
   recommendations?: RawPage
 }
 
+/** Just enough for a poster card. Far smaller than the full details below. */
+export const getCard = async (type: MediaType, id: string, locale: Locale) =>
+  toCard(await tmdb<RawTitle>(`/${type}/${id}`, {}, HOUR, locale), type)
+
 const fetchDetails = (type: MediaType, id: string, locale: Locale) =>
   tmdb<RawDetails>(
     `/${type}/${id}`,

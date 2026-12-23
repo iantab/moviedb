@@ -13,6 +13,8 @@ interface Props {
   initialService: string
   /** [code, name] of the visitor's country. */
   initialCountry: [string, string]
+  /** Whether the address names the country, so links should keep it. */
+  countryInUrl: boolean
 }
 
 const ANY = "any"
@@ -26,10 +28,12 @@ export default function Availability({
   availability: { services, regions },
   initialService,
   initialCountry,
+  countryInUrl,
 }: Props) {
   const t = messages[locale].availability
   const [serviceKey, setServiceKey] = useState(initialService)
   const [country, setCountry] = useState(initialCountry[0])
+  const [keepCountry, setKeepCountry] = useState(countryInUrl)
   const [showAll, setShowAll] = useState(false)
   const [filter, setFilter] = useState("")
 
@@ -108,14 +112,17 @@ export default function Availability({
     update()
   }
 
+  const serviceHref = (key: string) =>
+    href(key, keepCountry ? country : undefined)
+
   const chooseService = (key: string) => {
     setServiceKey(key)
-    const inUrl = new URLSearchParams(location.search).get("country")
-    history.replaceState(null, "", href(key, inUrl ? country : undefined))
+    history.replaceState(null, "", serviceHref(key))
   }
 
   const chooseCountry = (code: string) => {
     setCountry(code)
+    setKeepCountry(true)
     rememberCountry(code)
     history.replaceState(null, "", href(serviceKey, code))
   }
@@ -128,7 +135,7 @@ export default function Availability({
   ) => (
     <li key={key}>
       <a
-        href={href(key)}
+        href={serviceHref(key)}
         rel="nofollow"
         aria-current={key === serviceKey ? "true" : undefined}
         onClick={inPlace(() => chooseService(key))}

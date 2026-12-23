@@ -82,6 +82,99 @@ test("search in Japanese, without Enter interrupting typing", async ({
   await expect(page).toHaveURL(/\/ja\/(movie|tv)\/\d+$/)
 })
 
+test.describe("recently viewed", () => {
+  const recentLink = (page: Page) =>
+    page.locator("#recently-viewed").getByRole("link")
+
+  test("follows the language switch, fetching each language once", async ({
+    page,
+  }) => {
+    const requests: string[] = []
+    page.on("request", (request) => {
+      if (request.url().includes("/api/cards")) requests.push(request.url())
+    })
+
+    await page.goto("/movie/27205")
+    await page.goto("/")
+    await expect(recentLink(page)).toContainText("Inception")
+    const englishPoster = await recentLink(page)
+      .locator("img")
+      .getAttribute("src")
+
+    await page.getByRole("link", { name: "日本語" }).click()
+    await expect(recentLink(page)).toContainText("インセプション")
+    await expect(recentLink(page)).not.toContainText("Inception")
+    await expect(recentLink(page)).toHaveAttribute("href", "/ja/movie/27205")
+    await expect(recentLink(page).locator("img")).not.toHaveAttribute(
+      "src",
+      englishPoster!
+    )
+
+    await page.getByRole("link", { name: "English" }).click()
+    await expect(recentLink(page)).toContainText("Inception")
+    await expect(recentLink(page)).toHaveAttribute("href", "/movie/27205")
+
+    await page.getByRole("link", { name: "日本語" }).click()
+    await expect(recentLink(page)).toContainText("インセプション")
+    expect(requests).toHaveLength(1)
+  })
+
+  test("translates history saved before languages existed", async ({
+    page,
+  }) => {
+    await page.goto("/ja")
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "streamscout:recent",
+        JSON.stringify([
+          { type: "tv", id: 1396, title: "Breaking Bad", year: "2008" },
+          { type: "movie", id: 27205, title: "Inception", year: "2010" },
+        ])
+      )
+    )
+    await page.reload()
+    await expect(recentLink(page)).toContainText([
+      "ブレイキング・バッド",
+      "インセプション",
+    ])
+  })
+
+  test("still shows when translations can't be fetched", async ({ page }) => {
+    await page.goto("/movie/27205")
+    await page.route("**/api/cards*", (route) => route.abort())
+    await page.goto("/ja")
+    await expect(recentLink(page)).toContainText("Inception")
+  })
+
+  test("stays cleared if cleared while translations load", async ({ page }) => {
+    await page.goto("/movie/27205")
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route("**/api/cards*", async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto("/ja")
+    const answered = page.waitForResponse("**/api/cards*")
+    await page.getByRole("button", { name: ja.recent.clear }).click()
+    release()
+    await (await answered).finished()
+    await page.waitForTimeout(200)
+    await expect(page.locator("#recently-viewed")).toBeHidden()
+  })
+
+  test("the endpoint skips bad IDs and stops at 20", async ({ request }) => {
+    const get = async (ids: string) =>
+      (await request.get(`/ja/api/cards?ids=${ids}`)).json()
+    expect(await get("movie-27205,person-1,movie-abc,../x,")).toMatchObject([
+      { type: "movie", id: 27205, title: "インセプション" },
+    ])
+    expect(await get("")).toEqual([])
+    const many = Array.from({ length: 30 }, (_, i) => `movie-${i + 600}`)
+    expect((await get(many.join(","))).length).toBeLessThanOrEqual(20)
+  })
+})
+
 test("one kanji is enough to search", async ({ request }) => {
   expect(await (await request.get("/ja/api/search?q=嵐")).json()).not.toEqual(
     []

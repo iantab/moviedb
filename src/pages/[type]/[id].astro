@@ -5,7 +5,7 @@ import Availability from "@/islands/Availability"
 import Layout from "@/layouts/Layout.astro"
 import { pickService } from "@/lib/availability"
 import { imageUrl, isMediaType } from "@/lib/cards"
-import { COUNTRY_COOKIE, pickCountry } from "@/lib/country"
+import { COUNTRY_COOKIE, parseCountry, pickCountry } from "@/lib/country"
 import { messages } from "@/lib/i18n"
 import { countryName } from "@/lib/regions"
 import { getTitle, TmdbError } from "@/lib/tmdb"
@@ -106,6 +106,7 @@ const country = pickCountry(
       availability={title.availability}
       initialService={pickService(title.availability, params.get("service"))}
       initialCountry={[country, countryName(country, locale)]}
+      countryInUrl={parseCountry(params.get("country")) !== undefined}
     />
 
     {title.recommendations.length > 0 && (
@@ -120,8 +121,13 @@ const country = pickCountry(
 )}
 
 <script>
+  import type { Locale } from "@/lib/i18n"
   import { addRecent } from "@/lib/recent"
 
   const viewed = document.getElementById("viewed")
-  if (viewed?.dataset.card) addRecent(JSON.parse(viewed.dataset.card))
+  if (viewed?.dataset.card)
+    addRecent(
+      JSON.parse(viewed.dataset.card),
+      document.documentElement.lang as Locale
+    )
 </script>

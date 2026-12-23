@@ -58,6 +58,8 @@ test("the Netflix toggle updates the list and survives a reload", async ({
 
 test("choosing a country is shareable and remembered", async ({ page }) => {
   await page.goto(`${THE_BOYS}?service=prime`)
+  // Before its script loads, a country is a plain link and isn't remembered.
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0)
   await page.getByLabel("Find a country").fill("japan")
   await page.getByRole("link", { name: "Japan" }).click()
   await expect(page).toHaveURL(/service=prime&country=JP/)
@@ -122,6 +124,14 @@ test("no page scrolls sideways or logs errors", async ({ page }) => {
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false })
+
+  test("changing service keeps the country in the address", async ({
+    page,
+  }) => {
+    await page.goto(`${INCEPTION}?country=JP`)
+    await page.getByRole("link", { name: /^Any service/ }).click()
+    await expect(page).toHaveURL(`${INCEPTION}?service=any&country=JP`)
+  })
 
   test("search and the service toggle still work", async ({ page }) => {
     await page.goto("/")
