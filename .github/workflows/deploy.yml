@@ -1,34 +1,38 @@
-name: Deploy to Cloudflare Pages
+name: Deploy
 
 on:
+  pull_request:
   push:
     branches: [master]
-    paths:
-      - "client/**"
-      - ".github/workflows/deploy.yml"
+
+concurrency:
+  group: deploy-${{ github.ref }}
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      CF_SEND_TELEMETRY: "false"
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
-
-      - name: Install dependencies
-        working-directory: client
-        run: bun install --frozen-lockfile
-
-      - name: Build
-        working-directory: client
-        env:
-          PUBLIC_TMDB_IMAGE_BASE_URL: ${{ secrets.PUBLIC_TMDB_IMAGE_BASE_URL }}
-        run: bun run build
-
-      - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          apiToken: ${{ secrets.CF_API_TOKEN }}
-          accountId: ${{ secrets.CF_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=streamscout
-          workingDirectory: client
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+
+      - run: bun run format:check
+      - run: bun run check
+      - run: bun run test
+      - run: bun run build
+
+      # The Worker keeps its TMDB_API_KEY secret between deploys.
+      - name: Deploy to Cloudflare Workers
+        if: github.event_name == 'push'
+        run: bun run deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
