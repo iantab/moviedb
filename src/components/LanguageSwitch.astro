@@ -1,0 +1,37 @@
+---
+import { LANGUAGE_NAMES, localePath, LOCALES } from "@/lib/i18n"
+
+const { locale, path } = Astro.locals
+
+const others = LOCALES.filter((other) => other !== locale).map((other) => {
+  const params = new URLSearchParams(Astro.url.searchParams)
+  params.set("lang", other)
+  return { code: other, href: `${localePath(other, path)}?${params}` }
+})
+---
+
+{others.map(({ code, href }) => (
+  <a
+    href={href}
+    lang={code}
+    hreflang={code}
+    rel="nofollow"
+    class="shrink-0 py-2 text-sm font-semibold whitespace-nowrap text-haze underline hover:text-mist"
+    data-language={code}
+  >
+    {LANGUAGE_NAMES[code]}
+  </a>
+))}
+
+<script>
+  // Filters change the address without reloading, so read it at the last moment.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    "[data-language]"
+  )) {
+    link.addEventListener("click", () => {
+      const params = new URLSearchParams(location.search)
+      params.set("lang", link.dataset.language!)
+      link.search = params.toString()
+    })
+  }
+</script>

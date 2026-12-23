@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { inSentence, parseCountry, pickCountry } from "@/lib/country"
+import { parseCountry, pickCountry } from "@/lib/country"
 import { countryName, REGIONS, regionFor } from "@/lib/regions"
 import { serviceById, SERVICES } from "@/lib/services"
 
@@ -22,15 +22,16 @@ describe("regions", () => {
     expect(new Set(codes).size).toBe(codes.length)
   })
   it("names countries, and never throws on odd codes", () => {
-    expect(countryName("CA")).toBe("Canada")
-    expect(countryName("US")).toBe("United States")
-    expect(countryName("GB")).toBe("United Kingdom")
-    expect(countryName("1")).toBe("1")
-    expect(regionFor("ZZ")).toBe("Elsewhere")
+    expect(countryName("CA", "en")).toBe("Canada")
+    expect(countryName("US", "en")).toBe("United States")
+    expect(countryName("GB", "en")).toBe("United Kingdom")
+    expect(countryName("1", "en")).toBe("1")
+    expect(regionFor("ZZ")).toBe("elsewhere")
   })
-  it("adds the article where English needs one", () => {
-    expect(inSentence("US", "United States")).toBe("the United States")
-    expect(inSentence("CA", "Canada")).toBe("Canada")
+  it("names them in Japanese", () => {
+    expect(countryName("CA", "ja")).toBe("カナダ")
+    expect(countryName("US", "ja")).toBe("アメリカ")
+    expect(countryName("GB", "ja")).toBe("イギリス")
   })
 })
 

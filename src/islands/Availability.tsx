@@ -1,10 +1,12 @@
 import { useState } from "preact/hooks"
 import type { Availability as Data, TitleService } from "@/lib/availability"
 import { imageUrl, type MediaType } from "@/lib/cards"
-import { inSentence } from "@/lib/country"
+import { type Locale, localePath, messages, TMDB_LANGUAGE } from "@/lib/i18n"
 import { rememberCountry } from "@/lib/remember-country"
+import { fold } from "@/lib/text"
 
 interface Props {
+  locale: Locale
   type: MediaType
   id: number
   availability: Data
@@ -17,42 +19,36 @@ const ANY = "any"
 const VISIBLE_SERVICES = 6
 const ANY_COLORS = { color: "#ffe9a8", ink: "#0b222a" }
 
-const countries = (n: number) => `${n} ${n === 1 ? "country" : "countries"}`
-
-function listNames(services: TitleService[]) {
-  const names = services.slice(0, 3).map((s) => s.name)
-  if (services.length > 3) names.push(`${services.length - 3} more`)
-  return names.length < 2
-    ? names.join("")
-    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
-}
-
 export default function Availability({
+  locale,
   type,
   id,
   availability: { services, regions },
   initialService,
   initialCountry,
 }: Props) {
+  const t = messages[locale].availability
   const [serviceKey, setServiceKey] = useState(initialService)
   const [country, setCountry] = useState(initialCountry[0])
   const [showAll, setShowAll] = useState(false)
   const [filter, setFilter] = useState("")
 
-  const tmdbUrl = `https://www.themoviedb.org/${type}/${id}/watch?locale=${country}`
+  const tmdbUrl = `https://www.themoviedb.org/${type}/${id}/watch?${new URLSearchParams(
+    {
+      locale: country,
+      language: TMDB_LANGUAGE[locale],
+    }
+  )}`
 
   if (services.length === 0) {
     return (
       <section class="mt-10 bg-slate py-10">
         <div class="shell">
-          <h2 class="text-3xl type-wide sm:text-5xl">
-            Not streaming anywhere right now
-          </h2>
+          <h2 class="text-3xl type-wide sm:text-5xl">{t.nowhere}</h2>
           <p class="mt-4 max-w-prose text-lg">
-            No streaming service in any country lists it. It may still be in
-            cinemas, or available to rent or buy.{" "}
+            {t.nowhereHelp}{" "}
             <a class="underline" href={tmdbUrl}>
-              Check rent and buy options on TMDB
+              {t.nowhereLink}
             </a>
           </p>
         </div>
@@ -64,7 +60,9 @@ export default function Availability({
     initialCountry,
     ...regions.flatMap((r) => r.countries),
   ])
-  const allCountries = [...names].sort((a, b) => a[1].localeCompare(b[1]))
+  const allCountries = [...names].sort((a, b) =>
+    a[1].localeCompare(b[1], locale)
+  )
   const total = regions.reduce((sum, r) => sum + r.countries.length, 0)
 
   const service = services.find((s) => s.key === serviceKey)
@@ -73,8 +71,7 @@ export default function Availability({
   const count = service ? service.countries.length : total
 
   const here = services.filter((s) => s.countries.includes(country))
-  const place = inSentence(country, names.get(country) ?? country)
-  const placeStart = place[0].toUpperCase() + place.slice(1)
+  const place = { code: country, name: names.get(country) ?? country }
   const hasIt = included ? included.has(country) : here.length > 0
 
   const visibleServices = services.filter(
@@ -82,14 +79,14 @@ export default function Availability({
   )
   const hiddenCount = services.length - visibleServices.length
 
-  const needle = filter.trim().toLowerCase()
+  const needle = fold(filter.trim())
   const shownRegions = regions
     .map((region) => ({
       name: region.name,
       countries: region.countries.filter(
         ([code, name]) =>
           (!included || included.has(code)) &&
-          (!needle || name.toLowerCase().includes(needle))
+          (!needle || fold(name).includes(needle))
       ),
     }))
     .filter((region) => region.countries.length > 0)
@@ -97,10 +94,13 @@ export default function Availability({
   // Real links, so every view can be shared, opened in a tab, or used before
   // the script loads. Plain clicks update in place.
   const href = (nextService: string, nextCountry?: string) =>
-    `/${type}/${id}?${new URLSearchParams({
-      service: nextService,
-      ...(nextCountry && { country: nextCountry }),
-    })}`
+    localePath(
+      locale,
+      `/${type}/${id}?${new URLSearchParams({
+        service: nextService,
+        ...(nextCountry && { country: nextCountry }),
+      })}`
+    )
 
   const inPlace = (update: () => void) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return
@@ -179,12 +179,12 @@ export default function Availability({
     )
 
   return (
-    <section class="mt-10" aria-label="Where it's streaming">
+    <section class="mt-10" aria-label={t.section}>
       <ul
         class="shell flex scrollbar-none gap-2 overflow-x-auto py-1 *:shrink-0 sm:flex-wrap"
-        aria-label="Streaming service"
+        aria-label={t.services}
       >
-        {chip(ANY, "Any service", total, null)}
+        {chip(ANY, t.any, total, null)}
         {visibleServices.map((s) =>
           chip(s.key, s.name, s.countries.length, s.logo)
         )}
@@ -195,7 +195,7 @@ export default function Availability({
               onClick={() => setShowAll(true)}
               class="h-12 cursor-pointer px-3 text-haze underline hover:text-mist"
             >
-              Show {hiddenCount} more
+              {t.showMore(hiddenCount)}
             </button>
           </li>
         )}
@@ -208,16 +208,15 @@ export default function Availability({
       >
         <div class="shell" role="status">
           <h2 class="text-4xl type-wide sm:text-6xl">
-            {service ? `On ${service.name}` : "Streaming"} in {countries(count)}
+            {t.heading(service?.name, count)}
           </h2>
           <p class="mt-4 max-w-prose text-lg sm:text-xl">
-            {hasIt
-              ? service
-                ? `${placeStart} is one of them.`
-                : `In ${place}, it's on ${listNames(here)}.`
-              : here.length > 0
-                ? `Not in ${place}, but it's on ${listNames(here)} there.`
-                : `Not in ${place}, on this or any other service.`}
+            {t.answer({
+              place,
+              available: hasIt,
+              service: service?.name,
+              services: here.map((s) => s.name),
+            })}
           </p>
         </div>
       </div>
@@ -226,7 +225,7 @@ export default function Availability({
         <aside class="lg:order-last">
           <div class="rounded-sm bg-night p-5 lg:sticky lg:top-6">
             <label class="block">
-              <span class="text-sm text-haze">What's available in</span>
+              <span class="text-sm text-haze">{t.availableIn}</span>
               <select
                 value={country}
                 onChange={(event) => chooseCountry(event.currentTarget.value)}
@@ -239,20 +238,18 @@ export default function Availability({
                 ))}
               </select>
             </label>
-            {here.length === 0 && (
-              <p class="mt-5">No service streams it here.</p>
-            )}
+            {here.length === 0 && <p class="mt-5">{t.noneHere}</p>}
             {offers(
-              "With a subscription",
+              t.subscription,
               here.filter((s) => !s.free.includes(country))
             )}
             {offers(
-              "Free to watch",
+              t.free,
               here.filter((s) => s.free.includes(country))
             )}
             <p class="mt-6 text-sm">
               <a class="text-haze underline hover:text-mist" href={tmdbUrl}>
-                Watch links, rent and buy on TMDB
+                {t.links}
               </a>
             </p>
           </div>
@@ -264,18 +261,13 @@ export default function Availability({
               type="search"
               value={filter}
               onInput={(event) => setFilter(event.currentTarget.value)}
-              placeholder="Find a country"
-              aria-label="Find a country"
+              placeholder={t.findCountry}
+              aria-label={t.findCountry}
               class="mb-8 h-11 w-full max-w-xs rounded-sm bg-slate px-3.5 placeholder:text-haze"
             />
           )}
           {shownRegions.length === 0 && (
-            <p class="text-haze">
-              {service
-                ? `${service.name} doesn't have it`
-                : "It isn't streaming"}{" "}
-              in any country matching "{filter.trim()}".
-            </p>
+            <p class="text-haze">{t.noMatch(service?.name, filter.trim())}</p>
           )}
           {shownRegions.map((region) => (
             <div key={region.name} class="mb-9">

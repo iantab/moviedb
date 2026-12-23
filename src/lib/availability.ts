@@ -1,4 +1,5 @@
-import { countryName, REGION_ORDER, regionFor } from "./regions"
+import { type Locale, messages } from "./i18n"
+import { countryName, REGION_ORDER, regionFor, type RegionKey } from "./regions"
 import { DEFAULT_COLORS, serviceById, serviceByKey } from "./services"
 
 /** The parts of TMDB's watch/providers response we read. */
@@ -50,7 +51,10 @@ const rank = ({ key }: TitleService) =>
  * provider's name and logo for each country, into a service -> countries list
  * around a tenth of the size. Rent and buy offers are ignored.
  */
-export function buildAvailability(raw: RawProviders): Availability {
+export function buildAvailability(
+  raw: RawProviders,
+  locale: Locale
+): Availability {
   const services = new Map<string, TitleService>()
   const codes = Object.keys(raw).sort()
   const streaming = new Set<string>()
@@ -82,11 +86,11 @@ export function buildAvailability(raw: RawProviders): Availability {
     }
   }
 
-  const byRegion = new Map<string, [string, string][]>()
+  const byRegion = new Map<RegionKey, [string, string][]>()
   for (const code of streaming) {
     const region = regionFor(code)
     if (!byRegion.has(region)) byRegion.set(region, [])
-    byRegion.get(region)!.push([code, countryName(code)])
+    byRegion.get(region)!.push([code, countryName(code, locale)])
   }
 
   return {
@@ -96,12 +100,12 @@ export function buildAvailability(raw: RawProviders): Availability {
         b.countries.length - a.countries.length ||
         a.name.localeCompare(b.name)
     ),
-    regions: REGION_ORDER.flatMap((name) => {
-      const countries = byRegion.get(name)
+    regions: REGION_ORDER.flatMap((region) => {
+      const countries = byRegion.get(region)
       if (!countries) return []
       return {
-        name,
-        countries: countries.sort((a, b) => a[1].localeCompare(b[1])),
+        name: messages[locale].regions[region],
+        countries: countries.sort((a, b) => a[1].localeCompare(b[1], locale)),
       }
     }),
   }

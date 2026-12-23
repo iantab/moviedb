@@ -1,5 +1,6 @@
 ---
-import { type Card, cardHref, imageUrl, typeLabel } from "@/lib/cards"
+import { type Card, cardHref, imageUrl } from "@/lib/cards"
+import { messages } from "@/lib/i18n"
 
 interface Props {
   /** Left out when the card is a blank template to be filled in later. */
@@ -8,10 +9,11 @@ interface Props {
 }
 
 const { card, showType } = Astro.props
+const { locale } = Astro.locals
 const poster = card?.poster
 ---
 
-<a href={card && cardHref(card)} class="group block" data-card>
+<a href={card && cardHref(card, locale)} class="group block" data-card>
   <div class="relative aspect-2/3 overflow-hidden rounded-sm bg-slate outline-bulb group-hover:outline-3">
     <span
       class="type-narrow absolute inset-0 flex items-center p-4 text-lg font-bold text-haze"
@@ -44,6 +46,6 @@ const poster = card?.poster
   </p>
   <p class="mt-0.5 flex gap-3 text-sm text-haze">
     <span data-year>{card?.year}</span>
-    {showType && card && <span>{typeLabel(card.type)}</span>}
+    {showType && card && <span>{messages[locale].type[card.type]}</span>}
   </p>
 </a>

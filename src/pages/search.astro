@@ -2,10 +2,14 @@
 import Notice from "@/components/Notice.astro"
 import PosterGrid from "@/components/PosterGrid.astro"
 import Layout from "@/layouts/Layout.astro"
+import { localePath, messages } from "@/lib/i18n"
 import { searchTitles } from "@/lib/tmdb"
 
+const { locale } = Astro.locals
+const { errors, search: t } = messages[locale]
+
 const query = Astro.url.searchParams.get("q")?.trim().slice(0, 100) ?? ""
-if (!query) return Astro.redirect("/")
+if (!query) return Astro.redirect(localePath(locale, "/"))
 
 const pageParam = Number(Astro.url.searchParams.get("page"))
 const page =
@@ -13,40 +17,41 @@ const page =
     ? pageParam
     : 1
 
-const results = await searchTitles(query, page).catch((error: unknown) => {
-  console.error(error)
-  return null
-})
+const results = await searchTitles(query, locale, page).catch(
+  (error: unknown) => {
+    console.error(error)
+    return null
+  }
+)
 if (!results) Astro.response.status = 502
 
 const pageHref = (n: number) =>
-  `/search?${new URLSearchParams({ q: query, page: String(n) })}`
+  localePath(
+    locale,
+    `/search?${new URLSearchParams({ q: query, page: String(n) })}`
+  )
 ---
 
-<Layout title={`Search: ${query}`} query={query}>
+<Layout title={t.pageTitle(query)} query={query}>
   {!results ? (
-    <Notice title="Search isn't responding" retry>
-      TMDB, where the title data comes from, didn't answer. It usually recovers
-      within a minute.
+    <Notice title={t.down} retry>
+      {errors.tmdbDown}
     </Notice>
   ) : results.cards.length === 0 && page === 1 ? (
-    <Notice title={`No titles match "${query}"`}>
-      Check the spelling, or try fewer words. The original-language title works
-      too.
-    </Notice>
+    <Notice title={t.none(query)}>{t.noneHelp}</Notice>
   ) : (
     <div class="shell pt-8">
-      <h1 class="type-wide mb-8 text-3xl sm:text-4xl">Results for "{query}"</h1>
+      <h1 class="type-wide mb-8 text-3xl sm:text-4xl">{t.results(query)}</h1>
       <PosterGrid cards={results.cards} showType />
-      <nav class="mt-10 flex gap-4 font-semibold" aria-label="Result pages">
+      <nav class="mt-10 flex gap-4 font-semibold" aria-label={t.pages}>
         {page > 1 && (
           <a class="rounded-sm bg-slate px-5 py-3" href={pageHref(page - 1)}>
-            Previous results
+            {t.previous}
           </a>
         )}
         {results.hasMore && (
           <a class="rounded-sm bg-slate px-5 py-3" href={pageHref(page + 1)}>
-            More results
+            {t.next}
           </a>
         )}
       </nav>

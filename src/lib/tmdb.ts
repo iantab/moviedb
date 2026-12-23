@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers"
 import { buildAvailability, type RawProviders } from "./availability"
 import type { Card, MediaType } from "./cards"
+import { DEFAULT_LOCALE, type Locale, TMDB_LANGUAGE } from "./i18n"
 import type { Service } from "./services"
 
 const BASE_URL = "https://api.themoviedb.org/3"
@@ -19,10 +20,14 @@ export class TmdbError extends Error {
 async function tmdb<T>(
   path: string,
   params: Record<string, string>,
-  ttl: number
+  ttl: number,
+  locale: Locale
 ): Promise<T> {
   const url = new URL(BASE_URL + path)
-  url.search = new URLSearchParams({ language: "en-US", ...params }).toString()
+  url.search = new URLSearchParams({
+    language: TMDB_LANGUAGE[locale],
+    ...params,
+  }).toString()
 
   const response = await fetch(url, {
     headers: {
@@ -64,11 +69,12 @@ const toCard = (raw: RawTitle, type: MediaType): Card => ({
 })
 
 /** Movies and TV shows together, in TMDB's relevance order. */
-export async function searchTitles(query: string, page = 1) {
+export async function searchTitles(query: string, locale: Locale, page = 1) {
   const data = await tmdb<RawPage>(
     "/search/multi",
     { query, page: String(page), include_adult: "false" },
-    10 * MINUTE
+    10 * MINUTE,
+    locale
   )
   const cards = data.results.flatMap((raw) =>
     raw.media_type === "movie" || raw.media_type === "tv"
@@ -81,7 +87,8 @@ export async function searchTitles(query: string, page = 1) {
 export async function topTitles(
   type: MediaType,
   service: Service,
-  country: string
+  country: string,
+  locale: Locale
 ): Promise<Card[]> {
   const data = await tmdb<RawPage>(
     `/discover/${type}`,
@@ -92,7 +99,8 @@ export async function topTitles(
       sort_by: "popularity.desc",
       include_adult: "false",
     },
-    HOUR
+    HOUR,
+    locale
   )
   return data.results.map((raw) => toCard(raw, type))
 }
@@ -102,7 +110,8 @@ export async function streamingCountries(): Promise<string[]> {
   const data = await tmdb<{ results: { iso_3166_1: string }[] }>(
     "/watch/providers/regions",
     {},
-    24 * HOUR
+    24 * HOUR,
+    DEFAULT_LOCALE
   )
   return data.results.map((region) => region.iso_3166_1)
 }
@@ -117,20 +126,38 @@ interface RawDetails extends RawTitle {
   recommendations?: RawPage
 }
 
-export async function getTitle(type: MediaType, id: string) {
-  const raw = await tmdb<RawDetails>(
+const fetchDetails = (type: MediaType, id: string, locale: Locale) =>
+  tmdb<RawDetails>(
     `/${type}/${id}`,
     { append_to_response: "watch/providers,recommendations" },
-    HOUR
+    HOUR,
+    locale
   )
+
+export async function getTitle(type: MediaType, id: string, locale: Locale) {
+  const raw = await fetchDetails(type, id, locale)
+
+  // Many titles have no translated description. English beats a blank space.
+  let overview = { text: raw.overview ?? "", locale }
+  if (!overview.text && locale !== DEFAULT_LOCALE) {
+    const text = await fetchDetails(type, id, DEFAULT_LOCALE).then(
+      (english) => english.overview ?? "",
+      () => ""
+    )
+    overview = { text, locale: DEFAULT_LOCALE }
+  }
+
   return {
     card: toCard(raw, type),
-    overview: raw.overview ?? "",
+    overview,
     backdrop: raw.backdrop_path ?? null,
     runtime: raw.runtime || null,
     seasons: raw.number_of_seasons ?? null,
     genres: (raw.genres ?? []).map((genre) => genre.name),
-    availability: buildAvailability(raw["watch/providers"]?.results ?? {}),
+    availability: buildAvailability(
+      raw["watch/providers"]?.results ?? {},
+      locale
+    ),
     recommendations: (raw.recommendations?.results ?? [])
       .slice(0, 12)
       .map((rec) => toCard(rec, rec.media_type === "tv" ? "tv" : type)),

@@ -1,4 +1,6 @@
 ---
+import { localePath, messages } from "@/lib/i18n"
+
 interface Props {
   title: string
   /** Offers a link back to the current address. */
@@ -6,6 +8,8 @@ interface Props {
 }
 
 const { title, retry } = Astro.props
+const { locale, path } = Astro.locals
+const { errors } = messages[locale]
 ---
 
 <div class="shell py-16">
@@ -17,13 +21,16 @@ const { title, retry } = Astro.props
     {retry && (
       <a
         class="rounded-sm bg-bulb px-5 py-3 text-ink"
-        href={Astro.url.pathname + Astro.url.search}
+        href={localePath(locale, path) + Astro.url.search}
       >
-        Try again
+        {errors.retry}
       </a>
     )}
-    <a class="rounded-sm bg-slate px-5 py-3 text-mist" href="/">
-      Search titles
+    <a
+      class="rounded-sm bg-slate px-5 py-3 text-mist"
+      href={localePath(locale, "/")}
+    >
+      {errors.searchTitles}
     </a>
   </p>
 </div>

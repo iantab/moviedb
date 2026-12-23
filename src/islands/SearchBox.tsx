@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState } from "preact/hooks"
-import { type Card, cardHref, imageUrl, typeLabel } from "@/lib/cards"
+import { type Card, cardHref, imageUrl } from "@/lib/cards"
+import { type Locale, localePath, messages } from "@/lib/i18n"
+import { isSearchable } from "@/lib/text"
 
 interface Props {
+  locale: Locale
   initialQuery?: string
   large?: boolean
 }
@@ -10,7 +13,8 @@ interface Props {
  * A plain form that posts to /search, with suggestions layered on top once
  * the script has loaded.
  */
-export default function SearchBox({ initialQuery = "", large }: Props) {
+export default function SearchBox({ locale, initialQuery = "", large }: Props) {
+  const { search: t, type: types } = messages[locale]
   const listId = useId()
   const root = useRef<HTMLFormElement>(null)
   const [query, setQuery] = useState(initialQuery)
@@ -22,7 +26,7 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
   useEffect(() => {
     if (!typed) return
     const q = query.trim()
-    if (q.length < 2) {
+    if (!isSearchable(q)) {
       setCards([])
       return
     }
@@ -30,7 +34,7 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(
-          `/api/search?${new URLSearchParams({ q })}`,
+          localePath(locale, `/api/search?${new URLSearchParams({ q })}`),
           { signal: controller.signal }
         )
         setCards(response.ok ? await response.json() : [])
@@ -43,7 +47,7 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [query, typed])
+  }, [query, typed, locale])
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
@@ -56,6 +60,9 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
   const expanded = open && cards.length > 0
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // Mid-word in a Japanese keyboard, Enter and the arrows pick characters.
+    // Safari only says so through the old key code.
+    if (event.isComposing || event.keyCode === 229) return
     if (event.key === "Escape") {
       setOpen(false)
       setActive(-1)
@@ -69,13 +76,13 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
       setActive(((active + 1 + step + slots) % slots) - 1)
     } else if (event.key === "Enter" && expanded && cards[active]) {
       event.preventDefault()
-      location.assign(cardHref(cards[active]))
+      location.assign(cardHref(cards[active], locale))
     }
   }
 
   return (
     <form
-      action="/search"
+      action={localePath(locale, "/search")}
       role="search"
       ref={root}
       class="relative"
@@ -101,8 +108,8 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Movie or show"
-          aria-label="Search for a movie or show"
+          placeholder={t.placeholder}
+          aria-label={t.label}
           role="combobox"
           aria-expanded={expanded}
           aria-controls={listId}
@@ -118,7 +125,7 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
         />
         <button
           type="submit"
-          aria-label="Search"
+          aria-label={t.submit}
           class={`flex shrink-0 cursor-pointer items-center justify-center focus-visible:outline-ink ${
             large ? "w-18 sm:w-22" : "w-11"
           }`}
@@ -140,7 +147,7 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
       <ul
         id={listId}
         role="listbox"
-        aria-label="Suggestions"
+        aria-label={t.suggestions}
         hidden={!expanded}
         class="absolute inset-x-0 top-full z-20 mt-3 overflow-hidden rounded-sm bg-night py-1.5 shadow-2xl"
       >
@@ -153,7 +160,7 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
             onPointerMove={() => setActive(index)}
           >
             <a
-              href={cardHref(card)}
+              href={cardHref(card, locale)}
               tabIndex={-1}
               class={`flex items-center gap-3.5 px-3.5 py-2 ${
                 index === active ? "bg-slate" : ""
@@ -174,7 +181,7 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
                 <span class="block truncate font-semibold">{card.title}</span>
                 <span class="flex gap-3 text-sm text-haze">
                   {card.year && <span>{card.year}</span>}
-                  <span>{typeLabel(card.type)}</span>
+                  <span>{types[card.type]}</span>
                 </span>
               </span>
             </a>
@@ -182,8 +189,7 @@ export default function SearchBox({ initialQuery = "", large }: Props) {
         ))}
       </ul>
       <p class="sr-only" role="status">
-        {expanded &&
-          `${cards.length} ${cards.length === 1 ? "suggestion" : "suggestions"}`}
+        {expanded && t.count(cards.length)}
       </p>
     </form>
   )

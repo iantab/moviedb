@@ -5,7 +5,11 @@ import SearchBox from "@/islands/SearchBox"
 import Layout from "@/layouts/Layout.astro"
 import { isMediaType } from "@/lib/cards"
 import { COUNTRY_COOKIE, pickCountry } from "@/lib/country"
+import { messages } from "@/lib/i18n"
 import { serviceByKey, SERVICES } from "@/lib/services"
+
+const { locale, visitorCountry } = Astro.locals
+const t = messages[locale].home
 
 const params = Astro.url.searchParams
 const typeParam = params.get("type")
@@ -14,21 +18,18 @@ const service = serviceByKey(params.get("service")) ?? SERVICES[0]
 const country = pickCountry(
   params.get("country"),
   Astro.cookies.get(COUNTRY_COOKIE)?.value,
-  Astro.request.cf?.country as string | undefined
+  visitorCountry
 )
 ---
 
 <Layout hideSearch>
   <section class="shell pt-10 sm:pt-20">
     <h1 class="type-wide max-w-4xl text-[2.6rem] sm:text-6xl lg:text-7xl">
-      Which countries have it streaming?
+      {t.heading}
     </h1>
-    <p class="mt-5 max-w-2xl text-lg text-pretty text-haze">
-      Look up a movie or show to see everywhere it's on Netflix, or any other
-      service.
-    </p>
+    <p class="mt-5 max-w-2xl text-lg text-pretty text-haze">{t.intro}</p>
     <div class="mt-9 max-w-3xl">
-      <SearchBox client:load large />
+      <SearchBox client:load locale={locale} large />
     </div>
   </section>
 

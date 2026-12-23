@@ -34,6 +34,12 @@ Built with [Astro](https://astro.build) and rendered on Cloudflare Workers. Two 
 
 Filters live in the URL, so any view can be shared: `/movie/27205?service=netflix&country=CA`.
 
+### Languages
+
+The site is in English and Japanese. Japanese pages live under `/ja`, which `src/middleware.ts` serves from the same page files.
+
+All text is in `src/lib/i18n.ts`. To add a language, add its code there and translate the `en` block. `bun run check` fails until nothing is missing. Titles, descriptions and country names come from TMDB and the runtime, so they need no translating.
+
 ## Deployment
 
 Pushing to `master` runs the checks and deploys the `streamscout-web` Worker. This needs two repository secrets, `CF_API_TOKEN` (with the Workers Scripts: Edit permission) and `CF_ACCOUNT_ID`.

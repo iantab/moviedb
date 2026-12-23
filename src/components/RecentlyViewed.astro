@@ -1,17 +1,20 @@
 ---
+import { messages } from "@/lib/i18n"
 import PosterCard from "./PosterCard.astro"
 import PosterRow from "./PosterRow.astro"
+
+const { recent } = messages[Astro.locals.locale]
 ---
 
 <section class="shell mt-14" id="recently-viewed" hidden>
   <div class="mb-5 flex items-baseline justify-between gap-4">
-    <h2 class="type-wide text-2xl">Recently viewed</h2>
+    <h2 class="type-wide text-2xl">{recent.heading}</h2>
     <button
       type="button"
       class="cursor-pointer text-sm text-haze underline hover:text-mist"
       data-clear
     >
-      Clear
+      {recent.clear}
     </button>
   </div>
   <PosterRow />
@@ -24,8 +27,10 @@ import PosterRow from "./PosterRow.astro"
 
 <script>
   import { cardHref, imageUrl } from "@/lib/cards"
+  import type { Locale } from "@/lib/i18n"
   import { clearRecent, readRecent } from "@/lib/recent"
 
+  const locale = document.documentElement.lang as Locale
   const section = document.getElementById("recently-viewed")!
   const row = section.querySelector("[data-row]")!
   const template = section.querySelector("template")!
@@ -33,7 +38,10 @@ import PosterRow from "./PosterRow.astro"
   const items = readRecent().map((card) => {
     const item = template.content.cloneNode(true) as DocumentFragment
     const poster = item.querySelector<HTMLImageElement>("[data-poster]")!
-    item.querySelector<HTMLAnchorElement>("[data-card]")!.href = cardHref(card)
+    item.querySelector<HTMLAnchorElement>("[data-card]")!.href = cardHref(
+      card,
+      locale
+    )
     item.querySelector("[data-title]")!.textContent = card.title
     item.querySelector("[data-fallback]")!.textContent = card.title
     item.querySelector("[data-year]")!.textContent = card.year

@@ -1,5 +1,7 @@
 ---
 import SearchBox from "@/islands/SearchBox"
+import { localePath, messages } from "@/lib/i18n"
+import LanguageSwitch from "./LanguageSwitch.astro"
 
 interface Props {
   hideSearch?: boolean
@@ -7,13 +9,14 @@ interface Props {
 }
 
 const { hideSearch, query } = Astro.props
+const { locale } = Astro.locals
 ---
 
 <header class="shell flex items-center gap-4 py-4 sm:gap-8">
   <a
-    href="/"
+    href={localePath(locale, "/")}
     class="flex shrink-0 items-center gap-2.5"
-    aria-label="StreamScout home"
+    aria-label={messages[locale].site.home}
   >
     <svg viewBox="5 8 22 18" class="h-7 w-auto" aria-hidden="true">
       <path class="fill-marquee" d="M5 8h22v13H5z"></path>
@@ -24,9 +27,12 @@ const { hideSearch, query } = Astro.props
       StreamScout
     </span>
   </a>
-  {!hideSearch && (
-    <div class="ml-auto w-full max-w-md">
-      <SearchBox client:load initialQuery={query} />
-    </div>
-  )}
+  <div class="ml-auto flex min-w-0 flex-1 items-center justify-end gap-4 sm:gap-6">
+    {!hideSearch && (
+      <div class="w-full max-w-md min-w-0">
+        <SearchBox client:load locale={locale} initialQuery={query} />
+      </div>
+    )}
+    <LanguageSwitch />
+  </div>
 </header>

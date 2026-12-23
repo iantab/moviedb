@@ -55,6 +55,13 @@
   letter-spacing: -0.025em;
   line-height: 1.02;
   text-wrap: balance;
+
+  /* Kanji fill their whole box, so they need air, and breaks between phrases. */
+  &:lang(ja) {
+    letter-spacing: 0;
+    line-height: 1.25;
+    word-break: auto-phrase;
+  }
 }
 @utility type-narrow {
   font-stretch: 80%;

@@ -18,11 +18,3 @@ export function pickCountry(
   }
   return FALLBACK_COUNTRY
 }
-
-const TAKES_THE = new Set(
-  "AE BS CD CF CZ DO GB GM KM KY MH MV NL PH TC US VA VG VI".split(" ")
-)
-
-/** Country name as it reads mid-sentence: "in the United States". */
-export const inSentence = (code: string, name: string) =>
-  TAKES_THE.has(code) ? `the ${name}` : name

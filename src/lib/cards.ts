@@ -1,3 +1,5 @@
+import { type Locale, localePath } from "./i18n"
+
 export type MediaType = "movie" | "tv"
 
 export const isMediaType = (value: unknown): value is MediaType =>
@@ -12,11 +14,10 @@ export interface Card {
   poster: string | null
 }
 
-export const cardHref = ({ type, id }: Pick<Card, "type" | "id">) =>
-  `/${type}/${id}`
-
-export const typeLabel = (type: MediaType) =>
-  type === "movie" ? "Movie" : "TV show"
+export const cardHref = (
+  { type, id }: Pick<Card, "type" | "id">,
+  locale: Locale
+) => localePath(locale, `/${type}/${id}`)
 
 const IMAGES = "https://image.tmdb.org/t/p"
 export const imageUrl = (

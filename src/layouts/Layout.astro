@@ -3,6 +3,7 @@ import "@/styles/global.css"
 import { Font } from "astro:assets"
 import Footer from "@/components/Footer.astro"
 import Header from "@/components/Header.astro"
+import { DEFAULT_LOCALE, LOCALES, localePath, messages } from "@/lib/i18n"
 
 interface Props {
   title?: string
@@ -13,27 +14,38 @@ interface Props {
   query?: string
 }
 
+const { locale, path } = Astro.locals
+const { site } = messages[locale]
 const {
   title,
-  description = "Search any movie or TV show and see which countries stream it, on Netflix and everywhere else.",
+  description = site.description,
   image,
   hideSearch,
   query,
 } = Astro.props
 const fullTitle = title ? `${title} | StreamScout` : "StreamScout"
 // Filters live in the query string, so point search engines at one address.
-const canonical = new URL(Astro.url.pathname, Astro.site)
+const addressIn = (code: typeof locale) =>
+  new URL(localePath(code, path), Astro.site)
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#12303a" />
-    <link rel="canonical" href={canonical} />
+    <link rel="canonical" href={addressIn(locale)} />
+    {LOCALES.map((code) => (
+      <link rel="alternate" hreflang={code} href={addressIn(code)} />
+    ))}
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href={addressIn(DEFAULT_LOCALE)}
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:site_name" content="StreamScout" />
     <meta property="og:title" content={title ?? "StreamScout"} />
@@ -50,7 +62,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
       href="#main"
       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-bulb focus:px-4 focus:py-2 focus:text-ink"
     >
-      Skip to content
+      {site.skip}
     </a>
     <Header hideSearch={hideSearch} query={query} />
     <main id="main" class="flex-1">
