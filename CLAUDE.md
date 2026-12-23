@@ -1,6 +1,6 @@
 # StreamScout
 
-Notes for Claude. Setup, commands and how the code is laid out are in `README.md`. This file holds the rules and the things that aren't obvious from the code. Keep it short, and remove notes that stop being true.
+Notes for Claude. Setup is in `README.md`, and commands are in `package.json`. This file holds the rules and the things that aren't obvious from the code. Keep it short, and remove notes that stop being true.
 
 This repo is public. Never put keys, account details or anything private here.
 
@@ -17,7 +17,8 @@ This repo is public. Never put keys, account details or anything private here.
 
 - The old version, from before the rebuild, is tagged `v1`.
 - `streamscout.pages.dev` is the real address. It's an older Pages project that passes requests to the `streamscout-web` Worker (`pages-proxy/`), because a `pages.dev` address can't point at a Worker.
-- Cloudflare builds and deploys the Worker on every push to `master`. GitHub only deploys `pages-proxy/`, when it changes.
+- Cloudflare builds and deploys the Worker on every push to `master`. Its dashboard settings are `bun run build` to build and `bun run deploy --prebuilt` to deploy. GitHub only deploys `pages-proxy/`, when it changes.
+- The Worker keeps its own `TMDB_API_KEY` between deploys. To change it, run `bun run deploy --secrets-file .dev.vars`.
 - GitHub checks every push to any branch. For `master`, it then runs the browser tests on the live site and saves screenshots with the run.
 - To undo a bad release, roll the Worker back in the Cloudflare dashboard. To return to the site from before the rebuild, roll the `streamscout` Pages project back to its deployment from April 14, 2026.
 - The Japanese text was written by Claude and hasn't been checked by a fluent reader.
