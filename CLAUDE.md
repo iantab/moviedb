@@ -9,16 +9,17 @@ This repo is public. Never put keys, account details or anything private here.
 - **Keep heavy work off the owner's PC.** No installs, builds, dev or preview servers, or browser tests locally. Push a branch and let GitHub Actions run them. Git commands and small edits are fine.
 - **Check where an agent runs.** One started as a cloud agent ran on the owner's PC instead. A new folder in `.claude/worktrees` means it's local, so stop it.
 - **Never delete** the Cloudflare Pages project, its deployments, or any API key, including `client/.env` and `.env.local`.
-- **Ask before** pushing to `master` or changing what `streamscout.pages.dev` serves.
+- **`master` is the real site.** A push goes live on `streamscout.pages.dev` in about a minute, and tests only run afterwards. Ask first, and check bigger changes on a branch.
 - Never print the TMDB key or commit `.dev.vars`.
 - Keep the TMDB and JustWatch credit in the footer. TMDB's terms ask for it.
 
 ## Status
 
 - The old version, from before the rebuild, is tagged `v1`.
-- Cloudflare builds and deploys every push to `master`, to https://streamscout-web.salesdex.workers.dev. GitHub doesn't deploy.
+- `streamscout.pages.dev` is the real address. It's an older Pages project that passes requests to the `streamscout-web` Worker (`pages-proxy/`), because a `pages.dev` address can't point at a Worker.
+- Cloudflare builds and deploys the Worker on every push to `master`. GitHub only deploys `pages-proxy/`, when it changes.
 - GitHub checks every push to any branch. For `master`, it then runs the browser tests on the live site and saves screenshots with the run.
-- `streamscout.pages.dev` still serves the old version. To switch it, deploy `pages-proxy/`. Download the Pages project's current config first so no setting is lost. From then on, every push to `master` goes straight to the real site.
+- To undo a bad release, roll the Worker back in the Cloudflare dashboard. To return to the site from before the rebuild, roll the `streamscout` Pages project back to its deployment from April 14, 2026.
 - The Japanese text was written by Claude and hasn't been checked by a fluent reader.
 
 ## Things to know

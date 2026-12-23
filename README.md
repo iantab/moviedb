@@ -55,11 +55,7 @@ The Worker has its own `TMDB_API_KEY` secret, which it keeps between deploys. To
 bun run deploy --secrets-file .dev.vars
 ```
 
-`pages-proxy/` is the Cloudflare Pages project that owns the `streamscout.pages.dev` address. It passes every request to the Worker and only needs deploying if it changes:
-
-```bash
-cd pages-proxy && bunx wrangler pages deploy
-```
+`pages-proxy/` is the Cloudflare Pages project that owns the `streamscout.pages.dev` address. It passes every request to the Worker. `.github/workflows/pages-proxy.yml` deploys it when it changes, using the repository secrets `CF_API_TOKEN` and `CF_ACCOUNT_ID`. On a branch, it goes to a preview address instead.
 
 ## Credits
 
