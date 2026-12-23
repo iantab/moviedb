@@ -1,13 +1,16 @@
 import { defineConfig, devices } from "@playwright/test"
 
 // Runs against the production build, using the real TMDB API and the Chrome
-// already installed on this machine. Run `bun run build` first.
+// already installed on this machine. Run `bun run build` first, or set BASE_URL
+// to test a deployed copy instead.
+const baseURL = process.env.BASE_URL ?? "http://localhost:4398"
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
   workers: 4,
   timeout: 20_000,
-  use: { baseURL: "http://localhost:4398", channel: "chrome" },
+  use: { baseURL, channel: "chrome" },
   projects: [
     {
       name: "desktop",
@@ -22,9 +25,11 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: "bun run preview --port 4398",
-    url: "http://localhost:4398/favicon.svg",
-    reuseExistingServer: true,
-  },
+  webServer: process.env.BASE_URL
+    ? undefined
+    : {
+        command: "bun run preview --port 4398",
+        url: "http://localhost:4398/favicon.svg",
+        reuseExistingServer: true,
+      },
 })
