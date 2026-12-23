@@ -3,22 +3,31 @@ name: Deploy
 on:
   pull_request:
   push:
-    branches: [master]
+    # `rebuild` deploys to the same Worker as `master`, to test it before it
+    # replaces the old site. Remove it from this list once it's merged.
+    branches: [master, rebuild]
 
+# There is one Worker, so pushes to either branch take turns. The browser tests
+# are part of the turn, so the site doesn't change underneath them.
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: deploy-${{ github.event_name == 'push' && 'live' || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
     env:
       CF_SEND_TELEMETRY: "false"
+    outputs:
+      layout: ${{ steps.assets.outputs.layout }}
+      availability: ${{ steps.assets.outputs.availability }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - uses: oven-sh/setup-bun@v2
@@ -29,6 +38,16 @@ jobs:
       - run: bun run test
       - run: bun run build
 
+      # Their names contain a hash, so they show which version is live.
+      - name: Note the built file names
+        id: assets
+        working-directory: .cloudflare/output/v1/workers/default/assets/_astro
+        run: |
+          layout=$(ls Layout.*.css)
+          availability=$(ls Availability.*.js)
+          echo "layout=$layout" >> "$GITHUB_OUTPUT"
+          echo "availability=$availability" >> "$GITHUB_OUTPUT"
+
       # The Worker keeps its TMDB_API_KEY secret between deploys.
       - name: Deploy to Cloudflare Workers
         if: github.event_name == 'push'
@@ -36,3 +55,57 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+
+  browser-tests:
+    name: Browser tests (${{ matrix.project }})
+    needs: deploy
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, phone]
+    env:
+      BASE_URL: https://streamscout-web.salesdex.workers.dev
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+
+      # For a while after a deploy, Cloudflare answers from both versions.
+      - name: Wait for the new version
+        env:
+          LAYOUT: ${{ needs.deploy.outputs.layout }}
+          AVAILABILITY: ${{ needs.deploy.outputs.availability }}
+        run: |
+          : "${LAYOUT:?}" "${AVAILABILITY:?}"
+          in_a_row=0
+          while [ "$in_a_row" -lt 10 ]; do
+            if [ "$SECONDS" -ge 180 ]; then
+              echo "::error::$BASE_URL still isn't reliably serving the new version ($LAYOUT, $AVAILABILITY) after 3 minutes"
+              exit 1
+            fi
+            html=$(curl -sS --fail --max-time 10 "$BASE_URL/movie/27205") || html=""
+            if [[ $html == *"$LAYOUT"* && $html == *"$AVAILABILITY"* ]]; then
+              in_a_row=$((in_a_row + 1))
+            else
+              in_a_row=0
+            fi
+            echo "$in_a_row in a row"
+            sleep 1
+          done
+
+      # The tests use the Chrome that comes with the runner.
+      - run: bun run test:e2e --project=${{ matrix.project }}
+
+      - name: Upload screenshots and failures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.project }}
+          path: test-results/
+          retention-days: 7

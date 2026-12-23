@@ -4,11 +4,16 @@ import { defineConfig, devices } from "@playwright/test"
 // already installed on this machine. Run `bun run build` first, or set BASE_URL
 // to test a deployed copy instead.
 const baseURL = process.env.BASE_URL ?? "http://localhost:4398"
+const onCI = !!process.env.CI
 
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
-  workers: 4,
+  workers: onCI ? 2 : 4,
+  // The live site and TMDB can be slow to answer. "github" adds annotations,
+  // including for tests that only passed on a retry.
+  retries: onCI ? 2 : 0,
+  reporter: onCI ? [["list"], ["github"]] : undefined,
   timeout: 20_000,
   use: { baseURL, channel: "chrome" },
   projects: [
