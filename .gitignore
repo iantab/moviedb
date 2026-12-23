@@ -52,3 +52,5 @@ application-local.yaml
 # Screenshots
 .screenshots/
 
+# Copies of the repo that Claude agents work in
+.claude/worktrees/
