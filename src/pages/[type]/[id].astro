@@ -1,0 +1,127 @@
+---
+import Notice from "@/components/Notice.astro"
+import PosterRow from "@/components/PosterRow.astro"
+import Availability from "@/islands/Availability"
+import Layout from "@/layouts/Layout.astro"
+import { pickService } from "@/lib/availability"
+import { imageUrl, isMediaType, typeLabel } from "@/lib/cards"
+import { COUNTRY_COOKIE, pickCountry } from "@/lib/country"
+import { countryName } from "@/lib/regions"
+import { getTitle, TmdbError } from "@/lib/tmdb"
+
+const { type, id } = Astro.params
+if (!isMediaType(type) || !/^\d{1,9}$/.test(id ?? "")) {
+  return Astro.rewrite("/404")
+}
+
+const title = await getTitle(type, id!).catch((error: unknown) => {
+  if (error instanceof TmdbError && error.status === 404) return "missing"
+  console.error(error)
+  return "unavailable"
+})
+if (title === "missing") return Astro.rewrite("/404")
+if (title === "unavailable") Astro.response.status = 502
+
+const params = Astro.url.searchParams
+const country = pickCountry(
+  params.get("country"),
+  Astro.cookies.get(COUNTRY_COOKIE)?.value,
+  Astro.request.cf?.country as string | undefined
+)
+
+function runningTime(minutes: number) {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours && `${hours} h`, rest && `${rest} min`]
+    .filter(Boolean)
+    .join(" ")
+}
+---
+
+{typeof title === "string" ? (
+  <Layout title="Not loading">
+    <Notice title="This title isn't loading" retry>
+      TMDB, where the title data comes from, didn't answer. It usually recovers
+      within a minute.
+    </Notice>
+  </Layout>
+) : (
+  <Layout
+    title={
+      title.card.year
+        ? `${title.card.title} (${title.card.year})`
+        : title.card.title
+    }
+    description={`See which countries stream ${title.card.title}, on Netflix and every other service.`}
+    image={
+      title.backdrop
+        ? imageUrl(title.backdrop, "w780")
+        : title.card.poster
+          ? imageUrl(title.card.poster, "w500")
+          : undefined
+    }
+  >
+    <section class="shell flex gap-5 pt-4 sm:gap-8 sm:pt-8">
+      {title.card.poster && (
+        <img
+          src={imageUrl(title.card.poster, "w342")}
+          alt=""
+          width="342"
+          height="513"
+          class="h-auto w-24 shrink-0 self-start rounded-sm sm:w-40"
+        />
+      )}
+      <div class="min-w-0">
+        <h1 class="type-wide text-3xl wrap-break-word sm:text-5xl">
+          {title.card.title}
+        </h1>
+        <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-haze">
+          <li>{typeLabel(type)}</li>
+          {title.card.year && <li>{title.card.year}</li>}
+          {title.runtime && <li>{runningTime(title.runtime)}</li>}
+          {title.seasons && (
+            <li>
+              {title.seasons} {title.seasons === 1 ? "season" : "seasons"}
+            </li>
+          )}
+          {title.genres.length > 0 && (
+            <li>{title.genres.slice(0, 3).join(", ")}</li>
+          )}
+        </ul>
+        {title.overview && (
+          <p class="mt-4 hidden max-w-prose leading-relaxed sm:block">
+            {title.overview}
+          </p>
+        )}
+      </div>
+    </section>
+    {title.overview && (
+      <p class="shell mt-4 leading-relaxed sm:hidden">{title.overview}</p>
+    )}
+
+    <Availability
+      client:load
+      type={type}
+      id={title.card.id}
+      availability={title.availability}
+      initialService={pickService(title.availability, params.get("service"))}
+      initialCountry={[country, countryName(country)]}
+    />
+
+    {title.recommendations.length > 0 && (
+      <section class="shell mt-16">
+        <h2 class="type-wide mb-5 text-2xl">If you like {title.card.title}</h2>
+        <PosterRow cards={title.recommendations} />
+      </section>
+    )}
+
+    <div id="viewed" data-card={JSON.stringify(title.card)} hidden />
+  </Layout>
+)}
+
+<script>
+  import { addRecent } from "@/lib/recent"
+
+  const viewed = document.getElementById("viewed")
+  if (viewed?.dataset.card) addRecent(JSON.parse(viewed.dataset.card))
+</script>

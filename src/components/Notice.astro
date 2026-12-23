@@ -1,0 +1,29 @@
+---
+interface Props {
+  title: string
+  /** Offers a link back to the current address. */
+  retry?: boolean
+}
+
+const { title, retry } = Astro.props
+---
+
+<div class="shell py-16">
+  <h1 class="type-wide text-4xl sm:text-5xl">{title}</h1>
+  <p class="mt-4 max-w-prose text-lg text-haze">
+    <slot />
+  </p>
+  <p class="mt-8 flex flex-wrap gap-4 font-semibold">
+    {retry && (
+      <a
+        class="rounded-sm bg-bulb px-5 py-3 text-ink"
+        href={Astro.url.pathname + Astro.url.search}
+      >
+        Try again
+      </a>
+    )}
+    <a class="rounded-sm bg-slate px-5 py-3 text-mist" href="/">
+      Search titles
+    </a>
+  </p>
+</div>

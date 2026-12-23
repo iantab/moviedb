@@ -1,0 +1,55 @@
+---
+import Notice from "@/components/Notice.astro"
+import PosterGrid from "@/components/PosterGrid.astro"
+import Layout from "@/layouts/Layout.astro"
+import { searchTitles } from "@/lib/tmdb"
+
+const query = Astro.url.searchParams.get("q")?.trim().slice(0, 100) ?? ""
+if (!query) return Astro.redirect("/")
+
+const pageParam = Number(Astro.url.searchParams.get("page"))
+const page =
+  Number.isInteger(pageParam) && pageParam > 0 && pageParam <= 500
+    ? pageParam
+    : 1
+
+const results = await searchTitles(query, page).catch((error: unknown) => {
+  console.error(error)
+  return null
+})
+if (!results) Astro.response.status = 502
+
+const pageHref = (n: number) =>
+  `/search?${new URLSearchParams({ q: query, page: String(n) })}`
+---
+
+<Layout title={`Search: ${query}`} query={query}>
+  {!results ? (
+    <Notice title="Search isn't responding" retry>
+      TMDB, where the title data comes from, didn't answer. It usually recovers
+      within a minute.
+    </Notice>
+  ) : results.cards.length === 0 && page === 1 ? (
+    <Notice title={`No titles match "${query}"`}>
+      Check the spelling, or try fewer words. The original-language title works
+      too.
+    </Notice>
+  ) : (
+    <div class="shell pt-8">
+      <h1 class="type-wide mb-8 text-3xl sm:text-4xl">Results for "{query}"</h1>
+      <PosterGrid cards={results.cards} showType />
+      <nav class="mt-10 flex gap-4 font-semibold" aria-label="Result pages">
+        {page > 1 && (
+          <a class="rounded-sm bg-slate px-5 py-3" href={pageHref(page - 1)}>
+            Previous results
+          </a>
+        )}
+        {results.hasMore && (
+          <a class="rounded-sm bg-slate px-5 py-3" href={pageHref(page + 1)}>
+            More results
+          </a>
+        )}
+      </nav>
+    </div>
+  )}
+</Layout>

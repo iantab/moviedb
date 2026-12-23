@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/*
+ * A drive-in at dusk: deep teal sky, one lit marquee (the search box), and a
+ * screen that takes on the colour of whichever service is showing.
+ */
+@theme {
+  --font-sans: var(--font-archivo);
+
+  --color-dusk: #12303a;
+  --color-night: #0b222a;
+  --color-slate: #1d4451;
+  --color-line: #2f5a68;
+  --color-mist: #e3eeeb;
+  --color-haze: #9dbabc;
+  --color-marquee: #ffe9a8;
+  --color-bulb: #ffc83d;
+  --color-ink: #0b222a;
+
+  --shadow-marquee:
+    0 0 0 3px var(--color-night), 0 0 44px -6px rgb(255 233 168 / 0.45);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-line) var(--color-dusk);
+  }
+  body {
+    @apply bg-dusk font-sans text-mist antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-bulb);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-bulb);
+    color: var(--color-ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Archivo has a width axis: widescreen for headlines, narrow for dense lists. */
+@utility type-wide {
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+@utility type-narrow {
+  font-stretch: 80%;
+}
+
+/* The letter rails on a cinema marquee. */
+@utility marquee-rails {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(25% - 1px),
+    rgb(11 34 42 / 0.1) calc(25% - 1px) 25%
+  );
+}
+
+@utility shell {
+  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+}

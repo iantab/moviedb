@@ -1,0 +1,32 @@
+---
+import SearchBox from "@/islands/SearchBox"
+
+interface Props {
+  hideSearch?: boolean
+  query?: string
+}
+
+const { hideSearch, query } = Astro.props
+---
+
+<header class="shell flex items-center gap-4 py-4 sm:gap-8">
+  <a
+    href="/"
+    class="flex shrink-0 items-center gap-2.5"
+    aria-label="StreamScout home"
+  >
+    <svg viewBox="5 8 22 18" class="h-7 w-auto" aria-hidden="true">
+      <path class="fill-marquee" d="M5 8h22v13H5z"></path>
+      <path class="fill-ink" d="M13.5 11v7l6-3.5z"></path>
+      <path class="fill-haze" d="M9 21h2.5v5H9zM20.5 21H23v5h-2.5z"></path>
+    </svg>
+    <span class:list={["type-wide text-lg", !hideSearch && "hidden sm:inline"]}>
+      StreamScout
+    </span>
+  </a>
+  {!hideSearch && (
+    <div class="ml-auto w-full max-w-md">
+      <SearchBox client:load initialQuery={query} />
+    </div>
+  )}
+</header>

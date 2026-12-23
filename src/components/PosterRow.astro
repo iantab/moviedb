@@ -1,0 +1,21 @@
+---
+import type { Card } from "@/lib/cards"
+import PosterCard from "./PosterCard.astro"
+
+interface Props {
+  cards?: Card[]
+}
+
+const { cards = [] } = Astro.props
+---
+
+<ul
+  class="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pt-1 pb-4 *:w-36 *:shrink-0 *:snap-start sm:-mx-6 sm:scroll-px-6 sm:px-6 sm:*:w-40"
+  data-row
+>
+  {cards.map((card) => (
+    <li>
+      <PosterCard card={card} />
+    </li>
+  ))}
+</ul>

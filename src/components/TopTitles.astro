@@ -1,0 +1,123 @@
+---
+import type { MediaType } from "@/lib/cards"
+import { inSentence } from "@/lib/country"
+import { countryName } from "@/lib/regions"
+import { SERVICES, type Service } from "@/lib/services"
+import { streamingCountries, topTitles } from "@/lib/tmdb"
+import PosterGrid from "./PosterGrid.astro"
+
+interface Props {
+  type: MediaType
+  service: Service
+  country: string
+}
+
+const { type, service, country } = Astro.props
+
+const [cards, codes] = await Promise.all([
+  topTitles(type, service, country).catch((error: unknown) => {
+    console.error(error)
+    return null
+  }),
+  streamingCountries().catch(() => []),
+])
+
+const countries = [...new Set([...codes, country])]
+  .map((code) => [code, countryName(code)])
+  .sort((a, b) => a[1].localeCompare(b[1]))
+const noun = type === "movie" ? "movies" : "shows"
+const select =
+  "max-w-full cursor-pointer field-sizing-content border-b-4 border-bulb bg-dusk pb-0.5 text-bulb"
+---
+
+<section class="shell mt-16 scroll-mt-6" id="top">
+  <form action="/#top" data-top-form>
+    <h2 class="type-wide flex flex-wrap items-baseline gap-x-2.5 gap-y-3 text-2xl sm:text-3xl">
+      Top
+      <select name="type" class={select} aria-label="Movies or shows">
+        <option value="movie" selected={type === "movie"}>
+          movies
+        </option>
+        <option value="tv" selected={type === "tv"}>
+          shows
+        </option>
+      </select>
+      on
+      <select name="service" class={select} aria-label="Streaming service">
+        {SERVICES.map((s) => (
+          <option value={s.key} selected={s.key === service.key}>
+            {s.name}
+          </option>
+        ))}
+      </select>
+      in
+      <select name="country" class={select} aria-label="Country">
+        {countries.map(([code, name]) => (
+          <option value={code} selected={code === country}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </h2>
+    <noscript>
+      <button class="mt-4 rounded-sm bg-bulb px-5 py-2 font-semibold text-ink">
+        Show titles
+      </button>
+    </noscript>
+  </form>
+
+  <div
+    class="mt-7 transition-opacity aria-busy:opacity-40"
+    aria-live="polite"
+    data-top-results
+  >
+    {!cards ? (
+      <p class="max-w-prose text-haze">
+        The list didn't load because TMDB isn't responding. Reload the page to
+        try again.
+      </p>
+    ) : cards.length === 0 ? (
+      <p class="max-w-prose text-haze">
+        No {noun} listed for {service.name} in{" "}
+        {inSentence(country, countryName(country))}. The service may not be
+        available there.
+      </p>
+    ) : (
+      <PosterGrid cards={cards} />
+    )}
+  </div>
+</section>
+
+<script>
+  import { rememberCountry } from "@/lib/remember-country"
+
+  const form = document.querySelector<HTMLFormElement>("[data-top-form]")!
+  const results = document.querySelector("[data-top-results]")!
+  let latest = 0
+
+  form.addEventListener("change", async (event) => {
+    const field = event.target as HTMLSelectElement
+    if (field.name === "country") rememberCountry(field.value)
+
+    const request = ++latest
+    const params = new URLSearchParams(
+      new FormData(form) as unknown as Record<string, string>
+    )
+    results.setAttribute("aria-busy", "true")
+    try {
+      const response = await fetch(`/?${params}`)
+      const page = new DOMParser().parseFromString(
+        await response.text(),
+        "text/html"
+      )
+      if (request !== latest) return
+      results.replaceChildren(
+        ...page.querySelector("[data-top-results]")!.childNodes
+      )
+      history.replaceState(null, "", `/?${params}`)
+      results.removeAttribute("aria-busy")
+    } catch {
+      form.submit()
+    }
+  })
+</script>

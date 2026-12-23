@@ -18,6 +18,7 @@ dist-ssr
 # Cloudflare
 .dev.vars
 .wrangler/
+.cloudflare/
 
 # Editor directories and files
 .vscode/*
@@ -30,8 +31,10 @@ dist-ssr
 *.sln
 *.sw?
 
-# Jest coverage output
+# Tests
 coverage
+test-results/
+playwright-report/
 
 # TypeScript build cache
 *.tsbuildinfo

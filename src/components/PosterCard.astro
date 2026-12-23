@@ -1,0 +1,49 @@
+---
+import { type Card, cardHref, imageUrl, typeLabel } from "@/lib/cards"
+
+interface Props {
+  /** Left out when the card is a blank template to be filled in later. */
+  card?: Card
+  showType?: boolean
+}
+
+const { card, showType } = Astro.props
+const poster = card?.poster
+---
+
+<a href={card && cardHref(card)} class="group block" data-card>
+  <div class="relative aspect-2/3 overflow-hidden rounded-sm bg-slate outline-bulb group-hover:outline-3">
+    <span
+      class="type-narrow absolute inset-0 flex items-center p-4 text-lg font-bold text-haze"
+      aria-hidden="true"
+      data-fallback
+    >
+      {card?.title}
+    </span>
+    {(poster || !card) && (
+      <img
+        src={poster ? imageUrl(poster, "w342") : undefined}
+        srcset={
+          poster
+            ? `${imageUrl(poster, "w185")} 185w, ${imageUrl(poster, "w342")} 342w`
+            : undefined
+        }
+        sizes="(min-width: 1024px) 180px, (min-width: 640px) 22vw, 45vw"
+        alt=""
+        width="342"
+        height="513"
+        loading="lazy"
+        decoding="async"
+        class="absolute inset-0 size-full object-cover"
+        data-poster
+      />
+    )}
+  </div>
+  <p class="mt-2.5 leading-snug font-semibold text-balance" data-title>
+    {card?.title}
+  </p>
+  <p class="mt-0.5 flex gap-3 text-sm text-haze">
+    <span data-year>{card?.year}</span>
+    {showType && card && <span>{typeLabel(card.type)}</span>}
+  </p>
+</a>

@@ -1,4 +1,11 @@
-node_modules
-dist
-package-lock.json
-
+node_modules/
+dist/
+.astro/
+.wrangler/
+.cloudflare/
+bun.lock
+LICENSE
+tests/fixtures/
+test-results/
+playwright-report/
+client/
